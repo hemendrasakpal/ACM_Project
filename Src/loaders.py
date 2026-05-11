@@ -51,8 +51,6 @@ def load_usdcnh(path):
 
 def load_sc_file(path):
 
-    import pandas as pd
-
     print(f"Loading SC file: {path}")
 
     # ========================================
@@ -60,7 +58,8 @@ def load_sc_file(path):
     # ========================================
 
     raw_df = pd.read_excel(path, header=None)
-
+    
+    # Find and store header row here
     for i in range(10):
 
         row_values = raw_df.iloc[i].astype(str).str.lower().tolist()
@@ -71,6 +70,7 @@ def load_sc_file(path):
 
     print("Header row:", header_row)
 
+    # Read the file again with the header row passed for column names
     df = pd.read_excel(
         path,
         header=header_row
@@ -191,9 +191,6 @@ def load_sc_file(path):
 # ============================================
 
 def load_bz_contracts(folder_path):
-
-    import pandas as pd
-    from pathlib import Path
 
     print(f"Loading Brent contracts from: {folder_path}")
 

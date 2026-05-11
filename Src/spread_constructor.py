@@ -47,10 +47,7 @@ def calculate_spread(df):
 # CONTRACT STATISTICS
 # ============================================
 
-def calculate_contract_statistics(
-    df,
-    contract_name
-):
+def calculate_contract_statistics(df, contract_name):
 
     print(f"Calculating statistics: {contract_name}")
 

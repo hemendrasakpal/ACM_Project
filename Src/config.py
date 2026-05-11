@@ -53,6 +53,8 @@ ALL_DIRS = [
 ]
 
 for directory in ALL_DIRS:
+    
+    # Create parent dir if not present and skip error if already present 
     directory.mkdir(parents=True, exist_ok=True)
 
 # ============================================

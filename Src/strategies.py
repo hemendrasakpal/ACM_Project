@@ -11,7 +11,7 @@ import numpy as np
 
 def zscore_strategy(
     df,
-    entry=2,
+    entry=2, #Todo
     exit=0.5
 ):
 

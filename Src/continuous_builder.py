@@ -15,9 +15,7 @@ from Src.contract_metadata import (
 # BUILD CONTINUOUS SERIES
 # ============================================
 
-def build_continuous_series(
-    contract_spreads
-):
+def build_continuous_series(contract_spreads):
 
     print("Building continuous series...")
 
