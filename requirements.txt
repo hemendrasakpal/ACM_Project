@@ -1,0 +1,14 @@
+# ============================================
+# FILE: requirements.txt
+# ============================================
+
+pandas
+numpy
+matplotlib
+plotly
+statsmodels
+scipy
+openpyxl
+pykalman
+ta
+jupyter
