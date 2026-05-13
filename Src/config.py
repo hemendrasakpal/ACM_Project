@@ -1,72 +1,108 @@
 # ============================================
-# FILE: Src/config.py
+# FILE: src/config.py
 # ============================================
 
 from pathlib import Path
 
+# ============================================
+# BASE DIRECTORY
+# ============================================
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ============================================
-# RAW DATA PATHS
+# RAW DATA
 # ============================================
 
-RAW_DATA_DIR = BASE_DIR / "Data" / "Raw Data"
+RAW_DATA_DIR = (
+    BASE_DIR
+    / "Data"
+    / "Raw Data"
+)
 
-SC_DIR = RAW_DATA_DIR / "INE Crude - China time"
-BZ_DIR = RAW_DATA_DIR / "BZ GMT"
-FX_PATH = RAW_DATA_DIR / "USDCNH GMT.csv"
+SC_DIR = (
+    RAW_DATA_DIR
+    / "INE Crude - China time"
+)
+
+BZ_DIR = (
+    RAW_DATA_DIR
+    / "BZ GMT"
+)
+
+FX_PATH = (
+    RAW_DATA_DIR
+    / "USDCNH GMT.csv"
+)
 
 # ============================================
-# PROCESSED DATA PATHS
+# OUTPUT DIRECTORIES
 # ============================================
 
-PROCESSED_DIR = BASE_DIR / "Data" / "Processed"
+OUTPUT_DIR = (
+    BASE_DIR
+    / "Data"
+    / "Output"
+)
 
-MERGED_CONTRACTS_DIR = PROCESSED_DIR / "Merged_Contracts"
-SPREADS_DIR = PROCESSED_DIR / "Spreads"
-STATISTICS_DIR = PROCESSED_DIR / "Statistics"
+SPREADS_DIR = (
+    OUTPUT_DIR
+    / "Spreads"
+)
 
-CONTINUOUS_DIR = BASE_DIR / "Data" / "Continuous"
+CONTINUOUS_DIR = (
+    OUTPUT_DIR
+    / "Continuous"
+)
+
+BACKTEST_DIR = (
+    OUTPUT_DIR
+    / "Backtests"
+)
+
+STATISTICS_DIR = (
+    OUTPUT_DIR
+    / "Statistics"
+)
 
 # ============================================
-# OUTPUTS
+# VALIDATION
 # ============================================
 
-OUTPUTS_DIR = BASE_DIR / "Outputs"
+VALIDATION_DIR = (
 
-CHARTS_DIR = OUTPUTS_DIR / "Charts"
-BACKTEST_DIR = OUTPUTS_DIR / "Backtests"
-REPORTS_DIR = OUTPUTS_DIR / "Reports"
+    BASE_DIR
+
+    / "Data"
+
+    / "Validation"
+
+)
 
 # ============================================
 # CREATE DIRECTORIES
 # ============================================
 
-ALL_DIRS = [
-    MERGED_CONTRACTS_DIR,
+for directory in [
+
+    OUTPUT_DIR,
+
     SPREADS_DIR,
-    STATISTICS_DIR,
+
     CONTINUOUS_DIR,
-    CHARTS_DIR,
+
     BACKTEST_DIR,
-    REPORTS_DIR
-]
 
-for directory in ALL_DIRS:
-    
-    # Create parent dir if not present and skip error if already present 
-    directory.mkdir(parents=True, exist_ok=True)
+    STATISTICS_DIR,
 
-# ============================================
-# STRATEGY PARAMETERS
-# ============================================
+    VALIDATION_DIR
 
-ZSCORE_WINDOW = 100
-ZSCORE_ENTRY = 2
-ZSCORE_EXIT = 0.5
+]:
 
-BOLLINGER_WINDOW = 20
-BOLLINGER_STD = 2
+    directory.mkdir(
 
-TRANSACTION_COST = 0.0005
-RISK_FREE_RATE = 0
+        parents=True,
+
+        exist_ok=True
+
+    )

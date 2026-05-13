@@ -2,115 +2,8 @@
 # FILE: src/performance.py
 # ============================================
 
-import numpy as np
 import pandas as pd
-
-
-# ============================================
-# CAGR
-# ============================================
-
-def calculate_cagr(
-    equity_curve,
-    periods_per_year=252
-):
-
-    total_periods = len(equity_curve)
-
-    years = total_periods / periods_per_year
-
-    ending_value = equity_curve.iloc[-1]
-
-    cagr = (
-        ending_value
-        ** (1 / years)
-    ) - 1
-
-    return cagr
-
-
-# ============================================
-# SHARPE RATIO
-# ============================================
-
-def calculate_sharpe(
-    returns,
-    risk_free_rate=0,
-    periods_per_year=252
-):
-
-    excess_returns = (
-        returns
-        - risk_free_rate
-    )
-
-    sharpe = (
-        excess_returns.mean()
-        / excess_returns.std()
-    ) * np.sqrt(periods_per_year)
-
-    return sharpe
-
-
-# ============================================
-# MAX DRAWDOWN
-# ============================================
-
-def calculate_drawdown(
-    equity_curve
-):
-
-    running_max = equity_curve.cummax()
-
-    drawdown = (
-        equity_curve
-        - running_max
-    ) / running_max
-
-    max_drawdown = drawdown.min()
-
-    return max_drawdown
-
-
-# ============================================
-# VOLATILITY
-# ============================================
-
-def calculate_volatility(
-    returns,
-    periods_per_year=252
-):
-
-    volatility = (
-        returns.std()
-        * np.sqrt(periods_per_year)
-    )
-
-    return volatility
-
-
-# ============================================
-# PROFIT FACTOR
-# ============================================
-
-def calculate_profit_factor(
-    returns
-):
-
-    gross_profit = (
-        returns[returns > 0]
-        .sum()
-    )
-
-    gross_loss = abs(
-        returns[returns < 0]
-        .sum()
-    )
-
-    if gross_loss == 0:
-        return np.nan
-
-    return gross_profit / gross_loss
+import numpy as np
 
 
 # ============================================
@@ -118,51 +11,177 @@ def calculate_profit_factor(
 # ============================================
 
 def performance_summary(
-    df
+
+    df,
+
+    annualization=252
+
 ):
 
     returns = (
+
         df["strategy_returns"]
+
         .dropna()
+
     )
 
-    equity_curve = (
+    equity = (
+
         df["equity_curve"]
+
         .dropna()
+
     )
 
-    summary = {
+    # ========================================
+    # CAGR
+    # ========================================
 
-        "CAGR":
-            calculate_cagr(
-                equity_curve
-            ),
+    total_return = (
 
-        "Sharpe":
-            calculate_sharpe(
-                returns
-            ),
+        equity.iloc[-1]
 
-        "Volatility":
-            calculate_volatility(
-                returns
-            ),
+        / equity.iloc[0]
 
-        "Max Drawdown":
-            calculate_drawdown(
-                equity_curve
-            ),
+    )
 
-        "Profit Factor":
-            calculate_profit_factor(
-                returns
-            ),
+    years = (
 
-        "Total Trades":
-            (
-                df["strategy_returns"]
-                != 0
-            ).sum()
-    }
+        len(returns)
 
-    return pd.DataFrame([summary])
+        / annualization
+
+    )
+
+    if total_return <= 0:
+
+        cagr = np.nan
+
+    else:
+
+        cagr = (
+
+            total_return
+
+            ** (1 / years)
+
+            - 1
+
+        )
+
+    # ========================================
+    # SHARPE
+    # ========================================
+
+    sharpe = (
+
+        returns.mean()
+
+        / returns.std()
+
+    ) * np.sqrt(annualization)
+
+    # ========================================
+    # VOLATILITY
+    # ========================================
+
+    volatility = (
+
+        returns.std()
+
+        * np.sqrt(annualization)
+
+    )
+
+    # ========================================
+    # DRAWDOWN
+    # ========================================
+
+    running_max = (
+
+        equity.cummax()
+
+    )
+
+    drawdown = (
+
+        equity
+
+        / running_max
+
+        - 1
+
+    )
+
+    max_drawdown = drawdown.min()
+
+    # ========================================
+    # PROFIT FACTOR
+    # ========================================
+
+    gross_profit = (
+
+        returns[returns > 0]
+        .sum()
+
+    )
+
+    gross_loss = abs(
+
+        returns[returns < 0]
+        .sum()
+
+    )
+
+    if gross_loss == 0:
+
+        profit_factor = np.nan
+
+    else:
+
+        profit_factor = (
+
+            gross_profit
+
+            / gross_loss
+
+        )
+
+    # ========================================
+    # TOTAL TRADES
+    # ========================================
+
+    total_trades = (
+
+        df["scaled_position"]
+
+        .diff()
+
+        .abs()
+
+        .sum()
+
+    )
+
+    # ========================================
+    # SUMMARY
+    # ========================================
+
+    summary = pd.DataFrame({
+
+        "CAGR": [cagr],
+
+        "Sharpe": [sharpe],
+
+        "Volatility": [volatility],
+
+        "Max Drawdown": [max_drawdown],
+
+        "Profit Factor": [profit_factor],
+
+        "Total Trades": [total_trades]
+
+    })
+
+    return summary

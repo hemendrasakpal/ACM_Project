@@ -1,12 +1,17 @@
 # ============================================
-# FILE: Src/continuous_builder.py
+# FILE: src/continuous_builder.py
 # ============================================
 
 import pandas as pd
 
 from Src.contract_metadata import (
+
     parse_contract,
-    get_roll_date,
+
+    get_calendar_roll_date,
+
+    get_expiry_roll_date,
+
     sort_contracts
 )
 
@@ -15,13 +20,16 @@ from Src.contract_metadata import (
 # BUILD CONTINUOUS SERIES
 # ============================================
 
-def build_continuous_series(contract_spreads):
+def build_continuous_series(
 
-    print("Building continuous series...")
+    contract_spreads,
 
-    # ========================================
-    # SORT CONTRACTS
-    # ========================================
+    roll_type="calendar"
+):
+
+    print(
+        f"Building continuous series: {roll_type}"
+    )
 
     contracts = sort_contracts(
         list(contract_spreads.keys())
@@ -31,25 +39,52 @@ def build_continuous_series(contract_spreads):
 
     previous_roll_date = None
 
-    # ========================================
-    # LOOP CONTRACTS
-    # ========================================
+    roll_dates = {}
 
     for contract in contracts:
 
         print(f"Processing: {contract}")
 
-        year, month = parse_contract(contract)
-
-        roll_date = get_roll_date(
-            year,
-            month
+        year, month = parse_contract(
+            contract
         )
 
-        df = contract_spreads[contract].copy()
+        # ====================================
+        # DETERMINE ROLL DATE
+        # ====================================
+
+        if roll_type == "calendar":
+
+            roll_date = (
+                get_calendar_roll_date(
+                    year,
+                    month
+                )
+            )
+
+        elif roll_type == "expiry":
+
+            roll_date = (
+                get_expiry_roll_date(
+                    contract
+                )
+            )
+
+        else:
+
+            raise ValueError(
+                f"Invalid roll type: {roll_type}"
+            )
+
+        roll_dates[contract] = roll_date
+
+        df = (
+            contract_spreads[contract]
+            .copy()
+        )
 
         # ====================================
-        # DATE FILTERING
+        # FILTER DATE RANGE
         # ====================================
 
         if previous_roll_date is not None:
@@ -72,22 +107,20 @@ def build_continuous_series(contract_spreads):
 
         df["roll_date"] = roll_date
 
+        df["roll_type"] = roll_type
+
         continuous_list.append(df)
 
         previous_roll_date = roll_date
 
     # ========================================
-    # CONCAT ALL CONTRACTS
+    # CONCAT
     # ========================================
 
     continuous_df = pd.concat(
         continuous_list,
         ignore_index=True
     )
-
-    # ========================================
-    # SORT + REMOVE DUPLICATES
-    # ========================================
 
     continuous_df = (
         continuous_df
@@ -96,7 +129,7 @@ def build_continuous_series(contract_spreads):
     )
 
     print(
-        f"Continuous rows: {len(continuous_df)}"
+        f"{roll_type} rows: {len(continuous_df)}"
     )
 
-    return continuous_df
+    return continuous_df, roll_dates

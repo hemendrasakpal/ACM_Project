@@ -11,14 +11,22 @@ import pandas as pd
 from Src.config import *
 
 # ============================================
-# DATA ENGINE
+# DATA LOADERS
 # ============================================
 
 from Src.loaders import (
+
     load_sc_file,
+
     load_bz_contracts,
+
     load_usdcnh
+
 )
+
+# ============================================
+# DATA ENGINE
+# ============================================
 
 from Src.timezone_alignment import (
     convert_sc_to_utc
@@ -29,16 +37,53 @@ from Src.merge_data import (
 )
 
 from Src.spread_constructor import (
+
     calculate_spread,
+
     calculate_contract_statistics
+
 )
 
 # ============================================
-# FUTURES ENGINE
+# DEBUG TOOLS
+# ============================================
+
+from Src.debug_tools import (
+    plot_contract_switches
+)
+
+# ============================================
+# VALIDATION
+# ============================================
+
+from Src.validation import (
+
+    save_contract_progression,
+
+    save_duplicate_check,
+
+    save_large_jumps,
+
+    save_roll_summary,
+
+    save_spread_statistics,
+
+    save_correlation_check,
+
+    save_jump_roll_overlap
+
+)
+
+# ============================================
+# CONTINUOUS SERIES
 # ============================================
 
 from Src.continuous_builder import (
     build_continuous_series
+)
+
+from Src.liquidity_roll import (
+    build_liquidity_roll_series
 )
 
 # ============================================
@@ -46,11 +91,17 @@ from Src.continuous_builder import (
 # ============================================
 
 from Src.indicators import (
+
     calculate_zscore,
+
     calculate_bollinger_bands,
+
     calculate_momentum,
+
     calculate_volatility,
+
     run_adf_test
+
 )
 
 from Src.kalman_filter import (
@@ -58,8 +109,11 @@ from Src.kalman_filter import (
 )
 
 from Src.regime_detection import (
+
     detect_volatility_regime,
+
     detect_trend_regime
+
 )
 
 # ============================================
@@ -67,15 +121,26 @@ from Src.regime_detection import (
 # ============================================
 
 from Src.strategies import (
+
     zscore_strategy,
+
     bollinger_strategy,
+
     momentum_strategy
+
 )
 
 from Src.advanced_strategies import (
+
     kalman_mean_reversion_strategy,
+
     regime_filtered_strategy
+
 )
+
+# ============================================
+# RISK MANAGEMENT
+# ============================================
 
 from Src.risk_management import (
     apply_volatility_targeting
@@ -98,9 +163,13 @@ from Src.performance import (
 # ============================================
 
 from Src.visualization import (
-    plot_equity_curve,
+
     plot_spread,
-    plot_zscore
+
+    plot_zscore,
+
+    plot_equity_curve
+
 )
 
 
@@ -118,7 +187,9 @@ def main():
     # LOAD FX DATA
     # ========================================
 
-    fx_df = load_usdcnh(FX_PATH)
+    fx_df = load_usdcnh(
+        FX_PATH
+    )
 
     # ========================================
     # LOAD SC FILES
@@ -127,7 +198,9 @@ def main():
     sc_files = [
 
         SC_DIR / "SC2024.xlsx",
+
         SC_DIR / "SC2025.xlsx",
+
         SC_DIR / "SC2026.xlsx"
 
     ]
@@ -135,6 +208,8 @@ def main():
     sc_dataframes = []
 
     for file in sc_files:
+
+        print(f"Loading SC file: {file}")
 
         df = load_sc_file(file)
 
@@ -147,15 +222,20 @@ def main():
     # ========================================
 
     sc_df = pd.concat(
+
         sc_dataframes,
+
         ignore_index=True
+
     )
 
     sc_df = sc_df.sort_values(
         "datetime"
     )
 
-    print(f"Combined SC rows: {len(sc_df)}")
+    print(
+        f"Combined SC rows: {len(sc_df)}"
+    )
 
     # ========================================
     # LOAD BRENT CONTRACTS
@@ -163,6 +243,11 @@ def main():
 
     bz_contracts = load_bz_contracts(
         BZ_DIR
+    )
+
+    print(
+        f"Loaded Brent contracts: "
+        f"{len(bz_contracts)}"
     )
 
     # ========================================
@@ -174,29 +259,33 @@ def main():
     all_statistics = []
 
     # ========================================
-    # PROCESS EACH CONTRACT
+    # PROCESS CONTRACTS
     # ========================================
 
     for contract_name, bz_df in bz_contracts.items():
 
-        print("=" * 40)
+        print("=" * 50)
         print(f"PROCESSING: {contract_name}")
-        print("=" * 40)
+        print("=" * 50)
 
         try:
 
             # ====================================
-            # MERGE
+            # MERGE DATA
             # ====================================
 
             merged_df = merge_contracts(
+
                 sc_df,
+
                 bz_df,
+
                 fx_df
+
             )
 
             # ====================================
-            # SPREAD
+            # CALCULATE SPREAD
             # ====================================
 
             spread_df = calculate_spread(
@@ -207,24 +296,26 @@ def main():
             # SAVE SPREAD
             # ====================================
 
-            spread_path = (
-                SPREADS_DIR
-                / f"{contract_name}_spread.csv"
-            )
-
             spread_df.to_csv(
-                spread_path,
+
+                SPREADS_DIR
+                / f"{contract_name}_spread.csv",
+
                 index=False
+
             )
 
             # ====================================
-            # STATISTICS
+            # CONTRACT STATISTICS
             # ====================================
 
             stats_df = (
                 calculate_contract_statistics(
+
                     spread_df,
+
                     contract_name
+
                 )
             )
 
@@ -233,7 +324,7 @@ def main():
             )
 
             # ====================================
-            # STORE
+            # STORE SPREAD
             # ====================================
 
             contract_spreads[
@@ -249,59 +340,288 @@ def main():
             print(e)
 
     # ========================================
-    # COMBINE CONTRACT STATISTICS
+    # SAVE CONTRACT STATISTICS
     # ========================================
 
     statistics_df = pd.concat(
+
         all_statistics,
+
         ignore_index=True
+
     )
 
     statistics_df.to_csv(
+
         STATISTICS_DIR
         / "contract_statistics.csv",
+
         index=False
+
     )
 
-    print("Contract statistics saved.")
+    print(
+        "Contract statistics saved."
+    )
 
     # ========================================
     # BUILD CONTINUOUS SERIES
     # ========================================
 
-    continuous_df = (
+    print("=" * 60)
+    print("BUILDING CONTINUOUS SERIES")
+    print("=" * 60)
+
+    # ========================================
+    # CALENDAR ROLL
+    # ========================================
+
+    calendar_continuous, calendar_rolls = (
+
         build_continuous_series(
-            contract_spreads
+
+            contract_spreads,
+
+            roll_type="calendar"
+
         )
+
+    )
+
+    # ========================================
+    # EXPIRY ROLL
+    # ========================================
+
+    expiry_continuous, expiry_rolls = (
+
+        build_continuous_series(
+
+            contract_spreads,
+
+            roll_type="expiry"
+
+        )
+
+    )
+
+    # ========================================
+    # VOLUME ROLL
+    # ========================================
+
+    volume_continuous, volume_rolls = (
+
+        build_liquidity_roll_series(
+
+            contract_spreads,
+
+            metric="volume"
+
+        )
+
+    )
+
+    # ========================================
+    # OI ROLL
+    # ========================================
+
+    oi_continuous, oi_rolls = (
+
+        build_liquidity_roll_series(
+
+            contract_spreads,
+
+            metric="oi"
+
+        )
+
     )
 
     # ========================================
     # SAVE CONTINUOUS SERIES
     # ========================================
 
-    continuous_df.to_csv(
+    calendar_continuous.to_csv(
+
         CONTINUOUS_DIR
-        / "continuous_spread.csv",
+        / "calendar_continuous.csv",
+
         index=False
+
     )
 
-    print("Continuous series saved.")
+    expiry_continuous.to_csv(
+
+        CONTINUOUS_DIR
+        / "expiry_continuous.csv",
+
+        index=False
+
+    )
+
+    volume_continuous.to_csv(
+
+        CONTINUOUS_DIR
+        / "volume_continuous.csv",
+
+        index=False
+
+    )
+
+    oi_continuous.to_csv(
+
+        CONTINUOUS_DIR
+        / "oi_continuous.csv",
+
+        index=False
+
+    )
+
+    print(
+        "Continuous series saved."
+    )
 
     # ========================================
-    # BASIC INDICATORS
+    # PRIMARY RESEARCH SERIES
     # ========================================
+
+    continuous_df = oi_continuous.copy()
+
+    print(
+        "Using OI continuous series"
+    )
+
+    # ========================================
+    # VALIDATION EXPORTS
+    # ========================================
+
+    print("=" * 60)
+    print("RUNNING VALIDATION EXPORTS")
+    print("=" * 60)
+
+    # ========================================
+    # CONTRACT PROGRESSION
+    # ========================================
+
+    save_contract_progression(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "contract_progression.csv"
+
+    )
+
+    # ========================================
+    # DUPLICATE CHECK
+    # ========================================
+
+    save_duplicate_check(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "duplicate_contracts.csv"
+
+    )
+
+    # ========================================
+    # LARGE SPREAD JUMPS
+    # ========================================
+
+    save_large_jumps(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "large_spread_jumps.csv",
+
+        threshold=2
+
+    )
+
+    # ========================================
+    # ROLL SUMMARY
+    # ========================================
+
+    save_roll_summary(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "roll_summary.csv"
+
+    )
+
+    # ========================================
+    # SPREAD STATISTICS
+    # ========================================
+
+    save_spread_statistics(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "spread_statistics.csv"
+
+    )
+
+    # ========================================
+    # CORRELATION CHECK
+    # ========================================
+
+    save_correlation_check(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "correlation_check.csv"
+
+    )
+
+    save_jump_roll_overlap(
+
+        continuous_df,
+
+        VALIDATION_DIR
+        / "jump_roll_overlap.csv"
+
+    )
+
+    print("=" * 60)
+    print("VALIDATION EXPORTS COMPLETE")
+    print("=" * 60)
+
+    # ========================================
+    # DEBUG VISUALIZATION
+    # ========================================
+
+    plot_contract_switches(
+        continuous_df
+    )
+
+    # ========================================
+    # INDICATORS
+    # ========================================
+
+    print("Calculating Z-Score...")
 
     continuous_df = calculate_zscore(
         continuous_df
     )
 
+    print("Calculating Bollinger Bands...")
+
     continuous_df = calculate_bollinger_bands(
         continuous_df
     )
 
+    print("Calculating Momentum...")
+
     continuous_df = calculate_momentum(
         continuous_df
     )
+
+    print("Calculating Volatility...")
 
     continuous_df = calculate_volatility(
         continuous_df
@@ -311,6 +631,8 @@ def main():
     # KALMAN FILTER
     # ========================================
 
+    print("Applying Kalman Filter...")
+
     continuous_df = apply_kalman_filter(
         continuous_df
     )
@@ -319,10 +641,18 @@ def main():
     # REGIME DETECTION
     # ========================================
 
+    print(
+        "Detecting volatility regimes..."
+    )
+
     continuous_df = (
         detect_volatility_regime(
             continuous_df
         )
+    )
+
+    print(
+        "Detecting trend regimes..."
     )
 
     continuous_df = (
@@ -332,20 +662,27 @@ def main():
     )
 
     # ========================================
-    # SAVE FEATURE-ENRICHED DATA
+    # SAVE FEATURE DATASET
     # ========================================
 
     continuous_df.to_csv(
+
         CONTINUOUS_DIR
         / "continuous_with_features.csv",
+
         index=False
+
     )
 
-    print("Feature dataset saved.")
+    print(
+        "Feature dataset saved."
+    )
 
     # ========================================
-    # STATIONARITY TEST
+    # ADF TEST
     # ========================================
+
+    print("Running ADF Test...")
 
     adf_result = run_adf_test(
         continuous_df["spread_abs"]
@@ -360,29 +697,39 @@ def main():
         print(f"{k}: {v}")
 
     # ========================================
-    # BASIC STRATEGIES
+    # STRATEGIES
     # ========================================
+
+    print("Running Z-Score Strategy...")
 
     continuous_df = zscore_strategy(
         continuous_df
     )
 
+    print("Running Bollinger Strategy...")
+
     continuous_df = bollinger_strategy(
         continuous_df
     )
+
+    print("Running Momentum Strategy...")
 
     continuous_df = momentum_strategy(
         continuous_df
     )
 
-    # ========================================
-    # ADVANCED STRATEGIES
-    # ========================================
+    print(
+        "Running Kalman Mean Reversion..."
+    )
 
     continuous_df = (
         kalman_mean_reversion_strategy(
             continuous_df
         )
+    )
+
+    print(
+        "Running Regime Filtered Strategy..."
     )
 
     continuous_df = (
@@ -396,38 +743,56 @@ def main():
     # ========================================
 
     zscore_bt = run_backtest(
+
         continuous_df.copy(),
+
         "zscore_position"
+
     )
 
     bollinger_bt = run_backtest(
+
         continuous_df.copy(),
+
         "bollinger_position"
+
     )
 
     momentum_bt = run_backtest(
+
         continuous_df.copy(),
+
         "momentum_position"
+
     )
 
     kalman_bt = run_backtest(
+
         continuous_df.copy(),
+
         "kalman_position"
+
     )
 
     regime_bt = run_backtest(
+
         continuous_df.copy(),
+
         "regime_position"
+
     )
 
     # ========================================
-    # VOLATILITY TARGETING
+    # VOL TARGETING
     # ========================================
 
     regime_bt = (
         apply_volatility_targeting(
+
             regime_bt,
+
             "regime_position"
+
         )
     )
 
@@ -456,7 +821,60 @@ def main():
     )
 
     # ========================================
-    # PRINT PERFORMANCE
+    # SAVE PERFORMANCE
+    # ========================================
+
+    zscore_perf.to_csv(
+
+        BACKTEST_DIR
+        / "zscore_performance.csv",
+
+        index=False
+
+    )
+
+    bollinger_perf.to_csv(
+
+        BACKTEST_DIR
+        / "bollinger_performance.csv",
+
+        index=False
+
+    )
+
+    momentum_perf.to_csv(
+
+        BACKTEST_DIR
+        / "momentum_performance.csv",
+
+        index=False
+
+    )
+
+    kalman_perf.to_csv(
+
+        BACKTEST_DIR
+        / "kalman_performance.csv",
+
+        index=False
+
+    )
+
+    regime_perf.to_csv(
+
+        BACKTEST_DIR
+        / "regime_performance.csv",
+
+        index=False
+
+    )
+
+    print(
+        "Performance reports saved."
+    )
+
+    # ========================================
+    # PERFORMANCE PRINTS
     # ========================================
 
     print("=" * 40)
@@ -490,42 +908,6 @@ def main():
     print(regime_perf)
 
     # ========================================
-    # SAVE PERFORMANCE
-    # ========================================
-
-    zscore_perf.to_csv(
-        BACKTEST_DIR
-        / "zscore_performance.csv",
-        index=False
-    )
-
-    bollinger_perf.to_csv(
-        BACKTEST_DIR
-        / "bollinger_performance.csv",
-        index=False
-    )
-
-    momentum_perf.to_csv(
-        BACKTEST_DIR
-        / "momentum_performance.csv",
-        index=False
-    )
-
-    kalman_perf.to_csv(
-        BACKTEST_DIR
-        / "kalman_performance.csv",
-        index=False
-    )
-
-    regime_perf.to_csv(
-        BACKTEST_DIR
-        / "regime_performance.csv",
-        index=False
-    )
-
-    print("Performance reports saved.")
-
-    # ========================================
     # VISUALIZATION
     # ========================================
 
@@ -538,12 +920,15 @@ def main():
     )
 
     plot_equity_curve(
+
         zscore_bt,
+
         title="Z-Score Equity Curve"
+
     )
 
     # ========================================
-    # PIPELINE COMPLETE
+    # COMPLETE
     # ========================================
 
     print("=" * 60)
